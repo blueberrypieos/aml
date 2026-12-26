@@ -1,0 +1,33 @@
+Description: Let the thread pool start again after it was stopped
+Origin: backport, https://github.com/any1/aml/commit/ce4b82d5888a87110054b95414bd3068224d2b91
+Author: Matthew Eshleman <matthew@covemountainsoftware.com>
+Last-Update: 2026-12-26
+---
+--- a/src/thread-pool.c
++++ b/src/thread-pool.c
+@@ -12,6 +12,8 @@
+  * LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  * OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+  * PERFORMANCE OF THIS SOFTWARE.
++ *
++ * Modified 2026-12-26: the threads can start again after they were stopped.
+  */
+ 
+ #include <unistd.h>
+@@ -52,6 +54,8 @@ static int enqueue_work(struct aml* aml, struct aml_work* work, int broadcast);
+ 
+ static void reap_threads(void)
+ {
++	assert(thread_pool != NULL);
++
+ 	enqueue_work(NULL, NULL, 1);
+ 
+ 	for (int i = 0; i < n_threads; ++i)
+@@ -59,6 +63,7 @@ static void reap_threads(void)
+ 
+ 	free(thread_pool);
+ 	thread_pool = NULL;
++	n_threads = 0;
+ 
+ 	pthread_mutex_destroy(&work_queue_mutex);
+ 	pthread_cond_destroy(&work_queue_cond);

@@ -1,0 +1,25 @@
+Description: Let a handler start again with the same events
+ The kernel's filters are added again after a stop.
+Author: The Blueberry Pie OS Authors
+Forwarded: no
+Last-Update: 2026-12-26
+---
+--- a/src/kqueue.c
++++ b/src/kqueue.c
+@@ -15,6 +15,7 @@
+  *
+  * Modified 2026-12-26: the queue is closed when a program starts another one.
+  * Modified 2026-12-26: timers follow the monotonic clock on PIE.
++ * Modified 2026-12-26: a handler that starts again gets its events again.
+  */
+ 
+ #include "aml.h"
+@@ -147,6 +148,8 @@ static int kq_del_fd(void* state, struct aml_handler* handler)
+ 	if (last_mask & AML_EVENT_WRITE)
+ 		EV_SET(&events[n++], fd, EVFILT_WRITE, EV_DELETE, 0, 0, NULL);
+ 
++	aml_set_backend_data(handler, NULL);
++
+ 	return kevent(self->fd, events, n, NULL, 0, NULL);
+ }
+ 

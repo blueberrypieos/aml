@@ -1,0 +1,34 @@
+Description: Give aml_set_userdata() the arguments of the functions it calls
+Author: The Blueberry Pie OS Authors
+Forwarded: no
+Last-Update: 2026-12-26
+---
+--- a/include/aml.h
++++ b/include/aml.h
+@@ -12,6 +12,8 @@
+  * LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  * OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+  * PERFORMANCE OF THIS SOFTWARE.
++ *
++ * Modified 2026-12-26: aml_set_userdata() takes the same arguments as the functions.
+  */
+ 
+ #pragma once
+@@ -40,7 +42,7 @@
+ 		struct aml_idle*: aml_idle_unref \
+ 		)(obj)
+ 
+-#define aml_set_userdata(aml, obj) _Generic((obj), \
++#define aml_set_userdata(obj, userdata, free_fn) _Generic((obj), \
+ 		struct aml*: aml_loop_set_userdata, \
+ 		struct aml_handler*: aml_handler_set_userdata, \
+ 		struct aml_timer*: aml_timer_set_userdata, \
+@@ -48,7 +50,7 @@
+ 		struct aml_signal*: aml_signal_set_userdata, \
+ 		struct aml_work*: aml_work_set_userdata, \
+ 		struct aml_idle*: aml_idle_set_userdata \
+-		)(aml, obj)
++		)(obj, userdata, free_fn)
+ 
+ #define aml_get_userdata(obj) _Generic((obj), \
+ 		struct aml*: aml_loop_get_userdata, \

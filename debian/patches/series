@@ -1,0 +1,6 @@
+0001-close-on-exec.patch
+0002-thread-pool-restart.patch
+0003-monotonic-timers.patch
+0004-thread-create-error.patch
+0005-handler-restart.patch
+0006-userdata-macro.patch

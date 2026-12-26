@@ -1,0 +1,66 @@
+Description: Close the loop's file descriptors when a program starts another one
+Origin: backport, https://github.com/any1/aml/commit/77de2e9f1db5fdbc6d981b42d39b356b309f4a75
+Author: Andri Yngvason <andri@yngvason.is>
+Last-Update: 2026-12-26
+---
+--- a/src/aml.c
++++ b/src/aml.c
+@@ -12,6 +12,8 @@
+  * LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  * OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+  * PERFORMANCE OF THIS SOFTWARE.
++ *
++ * Modified 2026-12-26: the pipe is closed when a program starts another one.
+  */
+ 
+ #include <stdlib.h>
+@@ -223,6 +225,11 @@ static void aml__dont_block(int fd)
+ 	fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+ }
+ 
++static void aml__set_cloexec(int fd)
++{
++	fcntl(fd, F_SETFD, fcntl(fd, F_GETFD, 0) | FD_CLOEXEC);
++}
++
+ static uint64_t aml__gettime_us(struct aml* self)
+ {
+ 	struct timespec ts = { 0 };
+@@ -401,6 +408,9 @@ static int aml__init_self_pipe(struct aml* self)
+ 	aml__dont_block(fds[0]);
+ 	aml__dont_block(fds[1]);
+ 
++	aml__set_cloexec(fds[0]);
++	aml__set_cloexec(fds[1]);
++
+ 	self->self_pipe_rfd = fds[0];
+ 	self->self_pipe_wfd = fds[1];
+ 
+--- a/src/kqueue.c
++++ b/src/kqueue.c
+@@ -12,6 +12,8 @@
+  * LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+  * OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+  * PERFORMANCE OF THIS SOFTWARE.
++ *
++ * Modified 2026-12-26: the queue is closed when a program starts another one.
+  */
+ 
+ #include "aml.h"
+@@ -23,6 +25,7 @@
+ #include <time.h>
+ #include <pthread.h>
+ #include <signal.h>
++#include <fcntl.h>
+ #include <assert.h>
+ 
+ struct kq_state {
+@@ -42,6 +45,8 @@ static void* kq_new_state(struct aml* aml)
+ 	if (self->fd < 0)
+ 		goto kqueue_failure;
+ 
++	fcntl(self->fd, F_SETFD, fcntl(self->fd, F_GETFD, 0) | FD_CLOEXEC);
++
+ 	return self;
+ 
+ kqueue_failure:

@@ -1,0 +1,44 @@
+Description: Report a thread that cannot be made
+ pthread_create() returns a positive error number. Threads that other loops
+ use stay.
+Author: The Blueberry Pie OS Authors
+Forwarded: no
+Last-Update: 2026-12-26
+---
+--- a/src/thread-pool.c
++++ b/src/thread-pool.c
+@@ -14,6 +14,7 @@
+  * PERFORMANCE OF THIS SOFTWARE.
+  *
+  * Modified 2026-12-26: the threads can start again after they were stopped.
++ * Modified 2026-12-26: a thread that cannot be made is an error.
+  */
+ 
+ #include <unistd.h>
+@@ -155,13 +156,13 @@ int thread_pool_acquire_default(struct aml* aml, int n)
+ 	int i;
+ 	for (i = n_threads; i < n; ++i) {
+ 		rc = pthread_create(&thread_pool[i], NULL, worker_fn, NULL);
+-		if (rc < 0)
++		if (rc != 0)
+ 			break;
+ 	}
+ 
+ 	n_threads = i;
+ 
+-	if (rc < 0)
++	if (rc != 0)
+ 		goto failure;
+ 
+ 	++n_thread_pool_users;
+@@ -169,8 +170,9 @@ int thread_pool_acquire_default(struct aml* aml, int n)
+ 	return rc;
+ 
+ failure:
++	if (n_thread_pool_users == 0)
++		reap_threads();
+ 	errno = rc;
+-	reap_threads();
+ 	return -1;
+ }
+ 

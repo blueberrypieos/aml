@@ -1,0 +1,11 @@
+aml (1.0.0+ds1-1) blueberry-pie-os; urgency=medium
+
+  * aml 1.0.0
+  * Close the loop's file descriptors when a program starts another one
+  * Allow the threads to start again after they were stopped
+  * Time the loop with the monotonic clock
+  * Report an error when a thread cannot be made
+  * Let a stopped handler start again with the same events
+  * Give the macro aml_set_userdata() the arguments of the functions
+
+ -- Maxwell <maxwell@blueberrypieos.com>  Sat, 26 Dec 2026 01:29:30 +0000

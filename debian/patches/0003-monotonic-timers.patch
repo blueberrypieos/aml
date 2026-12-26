@@ -1,0 +1,38 @@
+Description: Let timers follow the monotonic clock on PIE
+ A timer keeps its length when the time of day is set. The kernel gets the
+ time that is left until the next timer.
+Author: The Blueberry Pie OS Authors
+Forwarded: no
+Last-Update: 2026-12-26
+---
+--- a/src/kqueue.c
++++ b/src/kqueue.c
+@@ -14,6 +14,7 @@
+  * PERFORMANCE OF THIS SOFTWARE.
+  *
+  * Modified 2026-12-26: the queue is closed when a program starts another one.
++ * Modified 2026-12-26: timers follow the monotonic clock on PIE.
+  */
+ 
+ #include "aml.h"
+@@ -187,7 +188,7 @@ static int kq_set_deadline(void* state, uint64_t deadline)
+ 	struct kevent event;
+ #ifdef __MACH__
+ 	struct timespec ts = { 0 };
+-	clock_gettime(CLOCK_REALTIME, &ts);
++	clock_gettime(CLOCK_MONOTONIC, &ts);
+ 	uint64_t current_time = ts.tv_sec * UINT64_C(1000000) + ts.tv_nsec / UINT64_C(1000);
+ 	uint64_t relative_deadline = deadline > current_time ? deadline - current_time : 0;
+ 	EV_SET(&event, 0, EVFILT_TIMER, EV_ADD | EV_ONESHOT,
+@@ -203,7 +204,11 @@ static int kq_set_deadline(void* state, uint64_t deadline)
+ const struct aml_backend implementation = {
+ 	.new_state = kq_new_state,
+ 	.del_state = kq_del_state,
++#ifdef __MACH__
++	.clock = CLOCK_MONOTONIC,
++#else
+ 	.clock = CLOCK_REALTIME,
++#endif
+ 	.get_fd = kq_get_fd,
+ 	.poll = kq_poll,
+ 	.add_fd = kq_add_fd,
